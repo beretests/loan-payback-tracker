@@ -5,6 +5,7 @@ const NAV_ITEMS = [
   { to: "/", label: "Home", end: true },
   { to: "/expenses", label: "Expenses" },
   { to: "/income", label: "Income" },
+  { to: "/savings-group", label: "Savings group" },
   { to: "/debts", label: "Debts" },
   { to: "/create", label: "Create debt" },
   { to: "/record", label: "Record payment" },
