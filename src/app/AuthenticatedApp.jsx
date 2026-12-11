@@ -8,6 +8,7 @@ import SchedulePage from "../pages/SchedulePage";
 import HistoryForecastPage from "../pages/HistoryForecastPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import ExpensesPage from "../pages/ExpensesPage";
+import SavingsGroupPage from "../pages/SavingsGroupPage";
 import IncomePage from "../pages/IncomePage";
 import { useCashFlow } from "../features/income/useCashFlow";
 import DebtDashboardPage from "../pages/DebtDashboardPage";
@@ -107,6 +108,7 @@ export default function AuthenticatedApp({ user, onSignOut }) {
           path="/expenses"
           element={<ExpensesPage user={user} />}
         />
+        <Route path="/savings-group" element={<SavingsGroupPage key={user.id} user={user} />} />
         <Route path="/income" element={<IncomePage user={user} />} />
         <Route path="/debts" element={<DebtDashboardPage user={user} />} />
         <Route
