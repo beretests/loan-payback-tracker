@@ -17,6 +17,7 @@ import {
 
 function emptyForm(categoryId = "") {
   return {
+    expenseType: "ordinary",
     description: "",
     amount: "",
     spentOn: todayUtcDateString(),
@@ -80,7 +81,8 @@ export default function ExpensesPage({ user }) {
     setEditingId(expense.id);
     setForm({
       description: expense.description,
-      amount: String(expense.amount),
+      expenseType: expense.expense_type,
+      amount: String(Math.abs(Number(expense.amount))),
       spentOn: expense.spent_on,
       categoryId: expense.category_id,
       paymentMethod: expense.payment_method,
@@ -181,6 +183,16 @@ export default function ExpensesPage({ user }) {
         <h3>{editingId ? "Edit expense" : "Add expense"}</h3>
         <form className="expense-form" onSubmit={submitExpense}>
           <label>
+            Transaction type
+            <select
+              value={form.expenseType}
+              onChange={(event) => updateForm("expenseType", event.target.value)}
+            >
+              <option value="ordinary">Expense</option>
+              <option value="refund">Refund</option>
+            </select>
+          </label>
+          <label>
             Description
             <input
               value={form.description}
@@ -262,7 +274,7 @@ export default function ExpensesPage({ user }) {
           </label>
           <div className="form-actions">
             <button type="submit" disabled={expenseData.loading}>
-              {editingId ? "Save changes" : "Add expense"}
+              {editingId ? "Save changes" : form.expenseType === "refund" ? "Add refund" : "Add expense"}
             </button>
             {editingId && (
               <button type="button" onClick={resetForm}>
@@ -297,6 +309,7 @@ export default function ExpensesPage({ user }) {
                 <tr key={expense.id}>
                   <td>{expense.spent_on}</td>
                   <td>
+                    {expense.expense_type === "refund" && "Refund · "}
                     {expense.description}
                     {expense.notes && (
                       <div className="data-table__muted">{expense.notes}</div>

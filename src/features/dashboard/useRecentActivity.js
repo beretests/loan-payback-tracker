@@ -15,7 +15,7 @@ export function useRecentActivity(user) {
         await Promise.all([
         supabase
           .from("expenses")
-          .select("id,description,amount,spent_on")
+          .select("id,description,amount,spent_on,expense_type")
           .eq("user_id", user.id)
           .is("deleted_at", null)
           .order("spent_on", { ascending: false })
@@ -44,7 +44,7 @@ export function useRecentActivity(user) {
           id: `expense-${row.id}`,
           date: row.spent_on,
           label: row.description,
-          type: "Expense",
+          type: row.expense_type === "refund" ? "Refund" : "Expense",
           amount: -Number(row.amount),
         })),
         ...(incomeResult.data ?? []).map((row) => ({

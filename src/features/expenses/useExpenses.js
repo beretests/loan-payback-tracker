@@ -3,15 +3,6 @@ import { supabase } from "../../supabaseClient";
 import { useFinanceRealtime } from "../realtime/FinanceRealtimeContext";
 import { useNotifications } from "../notifications/NotificationContext";
 
-const DEFAULT_CATEGORIES = [
-  ["Housing", "#2563eb"],
-  ["Groceries", "#16a34a"],
-  ["Transportation", "#ea580c"],
-  ["Children", "#9333ea"],
-  ["Subscriptions", "#0891b2"],
-  ["Discretionary", "#db2777"],
-];
-
 export function useExpenses(user) {
   const { revision } = useFinanceRealtime();
   const notifications = useNotifications();
@@ -31,34 +22,8 @@ export function useExpenses(user) {
       );
       if (materializeError) throw materializeError;
 
-      let categoryResult = await supabase
-        .from("expense_categories")
-        .select("id,name,color,is_default")
-        .eq("user_id", user.id)
-        .is("deleted_at", null)
-        .order("name");
+      const categoryResult = await supabase.rpc("get_expense_categories");
       if (categoryResult.error) throw categoryResult.error;
-
-      if (!categoryResult.data?.length) {
-        const { error: seedError } = await supabase
-          .from("expense_categories")
-          .insert(
-            DEFAULT_CATEGORIES.map(([name, color]) => ({
-              user_id: user.id,
-              name,
-              color,
-              is_default: true,
-            })),
-          );
-        if (seedError && seedError.code !== "23505") throw seedError;
-        categoryResult = await supabase
-          .from("expense_categories")
-          .select("id,name,color,is_default")
-          .eq("user_id", user.id)
-          .is("deleted_at", null)
-          .order("name");
-        if (categoryResult.error) throw categoryResult.error;
-      }
 
       const expenseResult = await supabase
         .from("expenses")
@@ -88,10 +53,10 @@ export function useExpenses(user) {
     return save(async () => {
       const expense = normalizeExpense(values);
       const { error: insertError } = await supabase.from("expenses").insert([
-        { ...expense, user_id: user.id, expense_type: "ordinary" },
+        { ...expense, user_id: user.id },
       ]);
       if (insertError) throw insertError;
-    }, "Expense added.");
+    }, values.expenseType === "refund" ? "Refund added." : "Expense added.");
   }
 
   async function updateExpense(id, values) {
@@ -158,7 +123,8 @@ function normalizeExpense(values) {
   return {
     category_id: values.categoryId,
     description,
-    amount,
+    expense_type: values.expenseType,
+    amount: values.expenseType === "refund" ? -amount : amount,
     spent_on: values.spentOn,
     payment_method: values.paymentMethod,
     payment_account_id: values.paymentAccountId || null,
