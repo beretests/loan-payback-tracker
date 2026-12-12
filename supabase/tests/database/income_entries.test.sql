@@ -1,6 +1,6 @@
 begin;
 
-select plan(8);
+select plan(9);
 
 select has_table('public', 'income_entries', 'income entries exist');
 select has_column('public', 'income_entries', 'source', 'income source is stored');
@@ -47,6 +47,12 @@ select col_is_fk(
   'income_entries',
   'user_id',
   'income belongs to an authenticated user'
+);
+
+select fk_ok(
+  'public', 'income_entries', array['receiving_account_id', 'user_id'],
+  'public', 'financial_accounts', array['id', 'user_id'],
+  'income can link only to accounts of the same owner'
 );
 
 select * from finish();
