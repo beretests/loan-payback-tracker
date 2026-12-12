@@ -144,10 +144,15 @@ export default function DebtDashboardPage({ user }) {
             <tbody>
               {dashboard.debts.map((debt) => (
                 <tr key={debt.id}>
-                  <td>{debt.name}</td>
+                  <td>{debt.name}
+                    {debt.statement_on && <small> · Statement {debt.statement_on}</small>}
+                    {debt.debt_type === "line_of_credit" && debt.amort_months == null && <small> · Estimated interest-only minimum</small>}
+                  </td>
                   <td>{debt.debt_type.replaceAll("_", " ")}</td>
                   <td>{money(debt.currentBalance)}</td>
-                  <td>{pct(debt.currentAnnualRate)}</td>
+                  <td>{debt.statement_on
+                    ? `Canada ${pct(debt.federal_apr)} · ${debt.provincial_name} ${pct(debt.provincial_apr)}`
+                    : pct(debt.currentAnnualRate)}</td>
                   <td>
                     {money(
                       Number(

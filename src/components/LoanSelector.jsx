@@ -40,6 +40,13 @@ export default function LoanSelector({
             Principal: {money(loan.principal)} | Start: {loan.start_date} |
             Fixed monthly: {money(loan.fixed_monthly_payment)}
           </div>
+          {loan.statement_on && <div>
+            <p>Statement on {loan.statement_on}</p>
+            <p>Canada {money(loan.federal_owing)} at {Number((loan.federal_apr * 100).toFixed(4))}% ·
+              {" "}{loan.provincial_name} {money(loan.provincial_owing)} at {Number((loan.provincial_apr * 100).toFixed(4))}%</p>
+            <p>Amount owing {money(Number(loan.federal_owing) + Number(loan.provincial_owing))},
+              including {money(loan.statement_interest_due)} outstanding interest.</p>
+          </div>}
           <div style={{ fontSize: 12, color: "#555" }}>
             Rates: {ratePeriods.length} | Scheduled payments:{" "}
             {scheduled.length} | Payment events: {events.length}

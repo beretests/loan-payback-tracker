@@ -106,6 +106,7 @@ export function buildActualEventsFromPaymentEvents(paymentEvents) {
       type: e.kind === "extra" ? "extra" : "monthly", // treat non-extra as monthly-like payment event
       date: toDateOnly(e.paid_date),
       amount: Number(e.amount),
+      interestPaid: e.interest_paid == null ? null : Number(e.interest_paid),
       note: e.note ?? null,
     }))
     .sort((a, b) => {
@@ -120,7 +121,7 @@ export function buildActualEventsFromDebtLedger(paymentEvents, debtCharges) {
   const charges = (debtCharges || [])
     .filter((charge) => charge?.charged_on && Number(charge?.amount) > 0)
     .map((charge) => ({
-      type: charge.charge_type === "fee" ? "fee_charge" : "interest_charge",
+      type: charge.charge_type === "advance" ? "advance" : charge.charge_type === "fee" ? "fee_charge" : "interest_charge",
       date: toDateOnly(charge.charged_on),
       amount: Number(charge.amount),
       note: charge.note ?? null,
@@ -129,6 +130,7 @@ export function buildActualEventsFromDebtLedger(paymentEvents, debtCharges) {
   const priority = {
     interest_charge: 0,
     fee_charge: 0,
+    advance: 0,
     monthly: 1,
     extra: 2,
   };
@@ -162,9 +164,9 @@ export function buildScheduleFromActualEvents({
   const rows = [];
 
   for (const ev of events) {
-    const isCharge = ["interest_charge", "fee_charge"].includes(ev.type);
+    const isCharge = ["interest_charge", "fee_charge", "advance"].includes(ev.type);
     if (isCharge) {
-      if (ev.type === "fee_charge" && bal > 0) {
+      if (ev.type !== "interest_charge" && bal > 0) {
         pendingInterest += accrueInterestVariableRate(
           bal,
           lastDate,
@@ -177,7 +179,7 @@ export function buildScheduleFromActualEvents({
       if (ev.type === "interest_charge") {
         totalInterest += ev.amount;
         pendingInterest = 0;
-      } else {
+      } else if (ev.type === "fee_charge") {
         totalFees += ev.amount;
       }
       rows.push({
@@ -200,7 +202,7 @@ export function buildScheduleFromActualEvents({
 
     if (bal <= 0) continue;
 
-    const interestAccrued =
+    const interestAccrued = ev.interestPaid ?? (
       pendingInterest +
       accrueInterestVariableRate(
         bal,
@@ -208,7 +210,7 @@ export function buildScheduleFromActualEvents({
         ev.date,
         ratePeriods,
         dayCountBasis,
-      );
+      ));
     pendingInterest = 0;
     totalInterest += interestAccrued;
 
@@ -221,7 +223,7 @@ export function buildScheduleFromActualEvents({
     let toInterest = 0;
     let toPrincipal = 0;
 
-    if (ev.type === "extra" && extraAppliesToPrincipalOnly) {
+    if (ev.interestPaid == null && ev.type === "extra" && extraAppliesToPrincipalOnly) {
       toInterest = 0;
       toPrincipal = payment;
     } else {

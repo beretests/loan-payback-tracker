@@ -1,4 +1,7 @@
+import { useState } from "react";
+
 export default function PaymentForm({
+  statementAllocation,
   payDate,
   payAmount,
   payKind,
@@ -9,6 +12,7 @@ export default function PaymentForm({
   onPayNoteChange,
   onAddPayment,
 }) {
+  const [interest, setInterest] = useState("");
   return (
     <>
       <h3>Record a payment</h3>
@@ -73,7 +77,13 @@ export default function PaymentForm({
             style={{ width: "100%" }}
           />
         </label>
-        <button onClick={onAddPayment}>Add</button>
+        {statementAllocation && <label>Interest included in payment (CAD)
+          <input type="number" min="0" max={payAmount} step="0.01" value={interest}
+            onChange={event => setInterest(event.target.value)} />
+        </label>}
+        <button onClick={async () => {
+          if (await onAddPayment(statementAllocation ? interest : null)) setInterest("");
+        }}>Add</button>
       </div>
     </>
   );

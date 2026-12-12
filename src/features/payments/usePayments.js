@@ -19,7 +19,7 @@ export function usePayments({
   const [payKind, setPayKind] = useState("manual");
   const [payNote, setPayNote] = useState("");
 
-  async function addPaymentEvent() {
+  async function addPaymentEvent(statementInterest = null) {
     if (!selectedLoanId) {
       notifications.error("Select a debt before recording a payment.");
       return;
@@ -32,12 +32,17 @@ export function usePayments({
         throw new Error("Payment amount must be > 0.");
       }
 
+      const interestPaid = statementInterest === null ? null : Number(statementInterest);
+      if (statementInterest !== null && (statementInterest.trim() === "" || !Number.isFinite(interestPaid) || interestPaid < 0 || interestPaid > amount)) {
+        throw new Error("Enter the statement interest included in this payment, or zero for a principal-only payment.");
+      }
       const { error } = await supabase.from("payment_events").insert([
         {
           loan_id: selectedLoanId,
           paid_date: payDate,
           amount,
           kind: payKind,
+          interest_paid: interestPaid,
           note: payNote.trim() || null,
           recorded_by: user.id,
         },
@@ -47,6 +52,7 @@ export function usePayments({
       setPayNote("");
       await loadLoanData(selectedLoanId);
       notifications.success("Payment recorded.");
+      return true;
     } catch (error) {
       setAppError(error.message ?? String(error));
       notifications.error(error, "Could not record payment.");

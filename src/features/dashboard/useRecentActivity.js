@@ -65,7 +65,7 @@ export function useRecentActivity(user) {
           id: `charge-${row.id}`,
           date: row.charged_on,
           label: row.loans?.name ?? "Debt finance charge",
-          type: row.charge_type === "fee" ? "Debt fee" : "Interest charged",
+          type: row.charge_type === "advance" ? "Credit line draw" : row.charge_type === "fee" ? "Debt fee" : "Interest charged",
           amount: -Number(row.amount),
         })),
       ];

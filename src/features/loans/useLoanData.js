@@ -35,7 +35,7 @@ export function useLoanData(user) {
     let query = supabase
       .from("loans")
       .select(
-        "id,name,created_at,user_id,fixed_monthly_payment,principal,start_date,debt_type,minimum_payment,credit_limit,due_day,debt_assistance_periods(*)",
+        "id,name,created_at,user_id,fixed_monthly_payment,principal,start_date,debt_type,minimum_payment,credit_limit,due_day,statement_on,amort_months,debt_assistance_periods(*)",
       )
       .order("created_at", { ascending: false });
     query = sharedIds.length

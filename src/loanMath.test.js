@@ -98,3 +98,29 @@ describe("loan math regressions", () => {
     expect(result.status).toBe("not_required");
   });
 });
+
+describe("lender payment allocations", () => {
+  function history(payments, charges = []) {
+    return buildScheduleFromActualEvents({
+      principal: 1000, startDate: "2026-06-30", dayCountBasis: 365,
+      ratePeriods: [{ date: new Date("2026-06-30T00:00:00Z"), annualRate: 0.12 }],
+      events: buildActualEventsFromDebtLedger(payments, charges),
+    });
+  }
+
+  it("uses the statement interest even when the calculated interest differs", () => {
+    const result = history([{ paid_date: "2026-07-31", amount: 100, interest_paid: 7.25 }]);
+    expect(result.rows[0].toInterest).toBe(7.25);
+    expect(result.endingBalance).toBe(907.25);
+  });
+
+  it("records a principal-only payment and a draw without counting the draw as a fee", () => {
+    const result = history([{ paid_date: "2026-07-31", amount: 100, interest_paid: 0 }], [
+      { charged_on: "2026-08-02", amount: 60, charge_type: "advance" },
+    ]);
+    expect(result.totalInterest).toBe(0);
+    expect(result.totalFees).toBe(0);
+    expect(result.totalPaid).toBe(100);
+    expect(result.endingBalance).toBe(960);
+  });
+});
