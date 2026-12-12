@@ -61,7 +61,7 @@ export function useLoanCalculations({
   }, [loan, normalizedRates, actualEvents]);
 
   const forecastSchedule = useMemo(() => {
-    if (!loan) {
+    if (!loan || loan.statement_on || loan.amort_months == null) {
       return {
         rows: [],
         totalPaid: 0,
@@ -130,7 +130,7 @@ export function useLoanCalculations({
         row.date,
         row.type,
         row.payment.toFixed(2),
-        (row.type.endsWith("_charge") ? row.amount : 0).toFixed(2),
+        (row.type === "advance" || row.type.endsWith("_charge") ? row.amount : 0).toFixed(2),
         row.interestAccrued.toFixed(2),
         row.toInterest.toFixed(2),
         row.toPrincipal.toFixed(2),

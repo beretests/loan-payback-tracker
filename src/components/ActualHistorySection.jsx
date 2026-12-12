@@ -99,7 +99,7 @@ export default function ActualHistorySection({
                   {r.type}
                 </td>
                 <td>
-                  {money(r.type.endsWith("_charge") ? r.amount : r.payment)}
+                  {money(r.type === "advance" || r.type.endsWith("_charge") ? r.amount : r.payment)}
                 </td>
                 <td>
                   {money(r.interestAccrued)}
@@ -114,7 +114,7 @@ export default function ActualHistorySection({
                   {money(r.balance)}
                 </td>
                 <td className="data-table__muted">
-                  <span>See "Payment events" below</span>
+                  <span>{r.note}</span>
                 </td>
               </tr>
             ))}

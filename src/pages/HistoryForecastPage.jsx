@@ -66,7 +66,12 @@ export default function HistoryForecastPage({
                   onDeleteEvent={onDeleteEvent}
                 />
               ) : (
-                <ForecastSection forecastSchedule={forecastSchedule} />
+                loan.statement_on ? <div>
+                  <h3>Lender forecast</h3>
+                  <p>{loan.statement_remaining_months} months remaining as of {loan.statement_on}.</p>
+                  <p>Portfolio projections use a balance-weighted estimate of the federal and provincial rates.</p>
+                </div> : loan.amort_months == null ? <p>This revolving line of credit has no fixed payoff term.</p>
+                : <ForecastSection forecastSchedule={forecastSchedule} />
               )}
             </div>
           </>

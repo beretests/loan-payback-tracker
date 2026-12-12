@@ -4,6 +4,7 @@ import {
   buildScheduleFromActualEvents,
   normalizeRatePeriods,
 } from "../../loanMath";
+import { statementPlanningRate, outstandingStatementInterest } from "./studentStatement";
 import { supabase } from "../../supabaseClient";
 import { todayUtcDateString } from "../../utils/format";
 import { nextDueDate, summarizeDebts } from "./debtDashboard";
@@ -56,12 +57,16 @@ export function useDebtDashboard(user) {
           ),
           extraAppliesToPrincipalOnly: true,
         });
-        const effectiveMinimumPayment = requiredPaymentForDate(debt, today);
+        const planningRate = debt.statement_on ? statementPlanningRate(debt) : rateForDate(baseRates, today);
+        const openCreditLine = debt.debt_type === "line_of_credit" && debt.amort_months == null;
+        const minimum = openCreditLine ? Math.round(actual.endingBalance * planningRate / 12 * 100) / 100 : debt.minimum_payment;
+        const effectiveMinimumPayment = requiredPaymentForDate(debt, today, minimum);
         return {
           ...debt,
-          currentBalance: actual.endingBalance,
-          currentAnnualRate: rateForDate(rates, today),
-          baseCurrentAnnualRate: rateForDate(baseRates, today),
+          minimum_payment: minimum,
+          currentBalance: actual.endingBalance + outstandingStatementInterest(debt, debt.payment_events ?? []),
+          currentAnnualRate: debt.statement_on ? planningRate : rateForDate(rates, today),
+          baseCurrentAnnualRate: planningRate,
           effectiveMinimumPayment,
           nextDueDate: nextDueDate(debt.due_day, today),
           yourContributions: (debt.payment_events ?? [])

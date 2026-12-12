@@ -1,3 +1,4 @@
+import StudentStatementForm from "./StudentStatementForm";
 import { useMemo, useState } from "react";
 import {
   decimalToPercent,
@@ -53,6 +54,7 @@ export default function DebtInterestPanel({ user, debts, onDebtsChanged }) {
   function selectDebt(debtId) {
     const debt = interest.ownedDebts.find((candidate) => candidate.id === debtId);
     interest.setSelectedDebtId(debtId);
+    setChargeForm(initialChargeForm());
     setRateForm((current) => ({
       ...current,
       rateType: debt?.rate_type ?? "fixed",
@@ -111,7 +113,7 @@ export default function DebtInterestPanel({ user, debts, onDebtsChanged }) {
           <DebtSelector interest={interest} onSelect={selectDebt} />
         </div>
 
-        <form className="interest-form" onSubmit={submitRate}>
+        {interest.selectedDebt?.statement_on ? <StudentStatementForm key={interest.selectedDebtId} debt={interest.selectedDebt} onSave={interest.updateStatement} busy={interest.loading} /> : <form className="interest-form" onSubmit={submitRate}>
           <label>
             Rate type
             <select
@@ -234,7 +236,7 @@ export default function DebtInterestPanel({ user, debts, onDebtsChanged }) {
               Effective APR: {pct(effectiveAnnualRate(rateForm))}
             </span>
           </div>
-        </form>
+        </form>}
 
         <RateHistory
           rates={rateHistory}
@@ -275,6 +277,7 @@ export default function DebtInterestPanel({ user, debts, onDebtsChanged }) {
             >
               <option value="interest">Interest</option>
               <option value="fee">Fee</option>
+              {interest.selectedDebt?.debt_type === "line_of_credit" && <option value="advance">Credit line draw</option>}
             </select>
           </label>
           <label>

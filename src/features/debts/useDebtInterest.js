@@ -61,6 +61,15 @@ export function useDebtInterest(user, debts, onDebtsChanged) {
     }
   }
 
+  function updateStatement(debt, values) {
+    return save(async () => {
+      const { error } = await supabase.from("loans").update(values)
+        .eq("id", debt.id).eq("user_id", user.id).eq("statement_on", debt.statement_on)
+        .select("id").single();
+      if (error) throw error;
+    }, "Student loan statement updated.");
+  }
+
   async function recordRate(values) {
     return save(async () => {
       const annualRate = validateDebtRate(values);
@@ -118,7 +127,7 @@ export function useDebtInterest(user, debts, onDebtsChanged) {
       if (chargeError) throw chargeError;
     }, values.chargeType === "fee"
       ? "Debt fee posted."
-      : "Interest charge posted.");
+      : values.chargeType === "advance" ? "Credit line draw posted." : "Interest charge posted.");
   }
 
   async function deleteCharge(chargeId) {
@@ -140,6 +149,7 @@ export function useDebtInterest(user, debts, onDebtsChanged) {
     loading,
     error,
     setSelectedDebtId,
+    updateStatement,
     recordRate,
     deleteRate,
     recordCharge,

@@ -59,7 +59,7 @@ export default function RecordPaymentPage({
 
       <section className="panel" id="single-payment">
         {loan ? (
-          <PaymentForm
+          <PaymentForm key={loan.id} statementAllocation={Boolean(loan.statement_on || loan.amort_months == null)}
             payDate={payDate}
             payAmount={payAmount}
             payKind={payKind}
@@ -79,7 +79,7 @@ export default function RecordPaymentPage({
 
       <section className="panel" id="lump-sum-payment">
         <LumpSumPaymentForm
-          loans={loans}
+          loans={loans.filter(item => !item.statement_on && item.amort_months !== null)}
           currentUserId={currentUserId}
           defaultDate={payDate}
           loading={paymentLoading}
