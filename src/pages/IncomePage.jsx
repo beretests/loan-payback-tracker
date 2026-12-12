@@ -1,31 +1,56 @@
 import { useMemo, useState } from "react";
-import { summarizeCashFlow } from "../features/income/cashFlow";
+import { useSearchParams } from "react-router-dom";
+import { useFinancialAccounts } from "../features/accounts/useFinancialAccounts";
+import { financialAccountLabel } from "../features/accounts/financialAccounts";
 import { useIncomeEntries } from "../features/income/useIncomeEntries";
 import { money, todayUtcDateString } from "../utils/format";
 import PageTaskBar from "../components/PageTaskBar";
+
+function receivingAccountLabel(account) {
+  return [account.institution, financialAccountLabel(account)].filter(Boolean).join(" · ");
+}
 
 function emptyForm() {
   return {
     source: "",
     amount: "",
     receivedOn: todayUtcDateString(),
+    receivingAccountId: "",
     notes: "",
   };
 }
 
 export default function IncomePage({ user }) {
   const incomeData = useIncomeEntries(user);
-  const [month, setMonth] = useState(todayUtcDateString().slice(0, 7));
+  const accountData = useFinancialAccounts(user);
+  const [params, setParams] = useSearchParams();
+  const accountFilter = params.get("account") ?? "";
+  const month = params.get("month") ?? (accountFilter ? "" : todayUtcDateString().slice(0, 7));
+  const accountOptions = useMemo(() => {
+    const options = new Map(accountData.accounts.map((account) => [account.id, account]));
+    for (const { receiving_account: account } of incomeData.entries) {
+      if (account && !options.has(account.id)) options.set(account.id, account);
+    }
+    return [...options.values()];
+  }, [accountData.accounts, incomeData.entries]);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
-  const monthlyEntries = useMemo(
+  const visibleEntries = useMemo(
     () =>
       incomeData.entries.filter(
-        (entry) => String(entry.received_on).slice(0, 7) === month,
+        (entry) => (!month || String(entry.received_on).slice(0, 7) === month)
+          && (!accountFilter || entry.receiving_account_id === accountFilter),
       ),
-    [incomeData.entries, month],
+    [incomeData.entries, month, accountFilter],
   );
-  const total = summarizeCashFlow(incomeData.entries, [], month).income;
+  const total = visibleEntries.reduce((sum, entry) => sum + Number(entry.amount), 0);
+
+  function updateFilter(key, value) {
+    const next = new URLSearchParams(params);
+    next.set("month", month);
+    next.set(key, value);
+    setParams(next, { replace: true });
+  }
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -45,6 +70,7 @@ export default function IncomePage({ user }) {
       source: entry.source,
       amount: String(entry.amount),
       receivedOn: entry.received_on,
+      receivingAccountId: entry.receiving_account_id ?? "",
       notes: entry.notes ?? "",
     });
   }
@@ -61,7 +87,7 @@ export default function IncomePage({ user }) {
         tasks={[
           { target: "income-overview", label: "Overview", action: "View total" },
           { target: "income-form", label: "Income entry", action: "Add · edit" },
-          { target: "income-activity", label: "Monthly income", action: "View · edit · delete" },
+          { target: "income-activity", label: "Income history", action: "View · edit · delete" },
         ]}
       />
       <section className="panel" id="income-overview">
@@ -71,16 +97,25 @@ export default function IncomePage({ user }) {
             <p>Record take-home income available for expenses and debt.</p>
           </div>
           <label>
+            Filter by receiving account
+            <select value={accountFilter} onChange={(event) => updateFilter("account", event.target.value)}>
+              <option value="">All accounts</option>
+              {accountOptions.map((account) => (
+                <option key={account.id} value={account.id}>{receivingAccountLabel(account)}</option>
+              ))}
+            </select>
+          </label>
+          <label>
             Month
             <input
               type="month"
               value={month}
-              onChange={(event) => setMonth(event.target.value)}
+              onChange={(event) => updateFilter("month", event.target.value)}
             />
           </label>
         </div>
         <div className="metric-card metric-card--paid">
-          <div className="metric-card__label">Income this month</div>
+          <div className="metric-card__label">{month ? "Income this month" : "Income across all months"}</div>
           <div className="metric-card__value">{money(total)}</div>
         </div>
       </section>
@@ -116,6 +151,18 @@ export default function IncomePage({ user }) {
               required
             />
           </label>
+          <label>
+            Receiving account
+            <select
+              value={form.receivingAccountId}
+              onChange={(event) => update("receivingAccountId", event.target.value)}
+            >
+              <option value="">Unassigned</option>
+              {accountOptions.filter((account) => !account.deleted_at || account.id === form.receivingAccountId).map((account) => (
+                <option key={account.id} value={account.id}>{receivingAccountLabel(account)}</option>
+              ))}
+            </select>
+          </label>
           <label className="expense-form__notes">
             Notes
             <textarea
@@ -132,6 +179,7 @@ export default function IncomePage({ user }) {
             )}
           </div>
         </form>
+        {accountData.error && <div role="alert">{accountData.error}</div>}
         {incomeData.error && (
           <div className="auth-status auth-status--error" role="alert">
             {incomeData.error}
@@ -140,22 +188,24 @@ export default function IncomePage({ user }) {
       </section>
 
       <section className="panel" id="income-activity">
-        <h3>Monthly income</h3>
+        <h3>{month ? "Monthly income" : "Income history"}</h3>
         <div className="table-wrap">
           <table className="data-table">
             <thead>
               <tr>
                 <th className="data-table__head">Date</th>
                 <th className="data-table__head">Source</th>
+                <th className="data-table__head">Receiving account</th>
                 <th className="data-table__head">Amount</th>
                 <th className="data-table__head">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {monthlyEntries.map((entry) => (
+              {visibleEntries.map((entry) => (
                 <tr key={entry.id}>
                   <td>{entry.received_on}</td>
                   <td>{entry.source}</td>
+                  <td>{entry.receiving_account ? receivingAccountLabel(entry.receiving_account) : "Unassigned"}</td>
                   <td>{money(Number(entry.amount))}</td>
                   <td>
                     <div className="row-actions">
@@ -171,10 +221,10 @@ export default function IncomePage({ user }) {
                   </td>
                 </tr>
               ))}
-              {!monthlyEntries.length && (
+              {!visibleEntries.length && (
                 <tr>
-                  <td colSpan="4" className="data-table__empty">
-                    No income recorded for this month.
+                  <td colSpan="5" className="data-table__empty">
+                    No income matches these filters.
                   </td>
                 </tr>
               )}

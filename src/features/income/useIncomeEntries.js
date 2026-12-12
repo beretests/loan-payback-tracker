@@ -17,7 +17,7 @@ export function useIncomeEntries(user) {
     try {
       const { data, error: loadError } = await supabase
         .from("income_entries")
-        .select("*")
+        .select("*, receiving_account:financial_accounts!income_receiving_account_owner_fk(id,name,institution,last_four,deleted_at)")
         .eq("user_id", user.id)
         .is("deleted_at", null)
         .order("received_on", { ascending: false })
@@ -98,6 +98,7 @@ function normalize(values) {
     source,
     amount,
     received_on: values.receivedOn,
+    receiving_account_id: values.receivingAccountId || null,
     notes: values.notes.trim() || null,
   };
 }

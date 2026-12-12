@@ -146,6 +146,7 @@ export default function FinancialAccountsPanel({ accountData }) {
               </div>
             </div>
             <div className="row-actions">
+              <a href={`/income?account=${account.id}#income-activity`}>View deposits</a>
               <button type="button" onClick={() => edit(account)}>Edit</button>
               <button
                 type="button"
